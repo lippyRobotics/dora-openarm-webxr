@@ -140,7 +140,8 @@ headset.
   the hosting service passes the short-lived TURN credentials it mints,
   for networks where a direct path cannot be counted on — TURN needs
   credentials, so it cannot live in a default. Unset or empty, the node
-  uses a public STUN server only.
+  uses a public STUN server only. `ICE_SERVERS="[]"` makes the node use no
+  STUN/TURN server, so only local-network candidates are offered.
 
 This is a **one-shot** connection: the offer is fixed at startup, so the
 node runs that single peer for its whole life and reconnecting means
@@ -367,6 +368,8 @@ useful in a dora-rs dataflow YAML.
 | `--max-linear-speed`    | `MAX_LINEAR_SPEED`    | `1.0`       | Maximum filtered hand translation speed in m/s; 0 disables the limit. |
 | `--max-angular-speed`   | `MAX_ANGULAR_SPEED`   | `6.0`       | Maximum filtered hand rotation speed in rad/s; 0 disables the limit. |
 | `--pose-timeout`        | `POSE_TIMEOUT`        | `0`         | Seconds without a new accepted XR frame before pausing hand poses; 0 disables the timeout. |
+| (none)                  | `GRIPPER_OPEN_DEG`    | `-45`       | The right gripper angle in degrees at trigger `0.0`. The left arm is mirrored. Environment variable only. |
+| (none)                  | `GRIPPER_CLOSED_DEG`  | `10`        | The right gripper angle in degrees at trigger `1.0`. The left arm is mirrored. Environment variable only. |
 
 ## License
 

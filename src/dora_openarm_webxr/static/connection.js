@@ -11,6 +11,7 @@
 // WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 // See the License for the specific language governing permissions and
 // limitations under the License.
+// Modified in 2026 by lippyRobotics students for a single OpenArm v1 right arm.
 
 // The browser half of the WebRTC connection to the node.
 //
@@ -30,11 +31,9 @@
 // and squeeze events, and what came of a calibration run.
 
 const CONFIGURATION = {
-  iceServers: [
-    {
-      urls: ["stun:stun.cloudflare.com:3478"],
-    },
-  ],
+  // No STUN server, so the browser offers only local-network candidates. The
+  // node is set the same way with ICE_SERVERS="[]" in the dataflow.
+  iceServers: [],
 };
 
 // The node decides how many eyes it draws, but this page has to make the

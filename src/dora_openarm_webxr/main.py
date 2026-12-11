@@ -11,6 +11,7 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
+# Modified in 2026 by lippyRobotics students for a single OpenArm v1 right arm.
 
 """WebXR server node for OpenArm teleoperation.
 
@@ -47,6 +48,7 @@ a ``STOP`` event, or, in WebRTC-only mode, when the one browser leaves.
 import argparse
 import asyncio
 import collections
+import math
 import os
 import pathlib
 import time
@@ -162,6 +164,12 @@ _NECK_PIVOT_FILE = None
 # list -- short-lived TURN credentials included -- when a direct path cannot
 # be counted on.
 _ICE_SERVERS = None
+
+# The right gripper's angle in degrees at trigger 0.0 and 1.0, from the
+# GRIPPER_OPEN_DEG and GRIPPER_CLOSED_DEG environment variables (defaults -45
+# and 10). The left gripper uses the same angles negated.
+_GRIPPER_OPEN_DEG = -45.0
+_GRIPPER_CLOSED_DEG = 10.0
 
 
 # How many headset poses a run may hold. A button left held down stops growing
@@ -442,9 +450,9 @@ def _map_trigger_to_gripper(trigger: float, side: str) -> float:
     """Map a trigger value (0.0–1.0) to a calibrated gripper angle in radians."""
     trigger = float(np.clip(trigger, 0.0, 1.0))
     if side == "right":
-        open_deg, closed_deg = -45.0, 10.0
+        open_deg, closed_deg = _GRIPPER_OPEN_DEG, _GRIPPER_CLOSED_DEG
     elif side == "left":
-        open_deg, closed_deg = 45.0, -10.0
+        open_deg, closed_deg = -_GRIPPER_OPEN_DEG, -_GRIPPER_CLOSED_DEG
     else:
         raise ValueError(f"Unsupported gripper side: {side!r}")
     return float(np.deg2rad(open_deg + trigger * (closed_deg - open_deg)))
@@ -898,6 +906,23 @@ def _quit_buttons_from_environment():
     return [button.strip() for button in raw.split(",") if button.strip()]
 
 
+def _gripper_degrees_from_environment(name, default):
+    """Read a gripper angle in degrees from an environment variable.
+
+    Raises ValueError unless the value is a finite number.
+    """
+    text = os.environ.get(name)
+    if text is None:
+        return default
+    try:
+        value = float(text)
+    except ValueError:
+        value = math.nan
+    if not math.isfinite(value):
+        raise ValueError(f"{name} must be a finite number of degrees, got {text!r}")
+    return value
+
+
 def _environment_flag(name):
     """Read an on/off option's environment variable.
 
@@ -1075,6 +1100,17 @@ def main():
             ice_servers = webrtc.parse_ice_servers(args.ice_servers)
         except (TypeError, ValueError) as error:
             parser.error(f"--ice-servers: {error}")
+
+    global _GRIPPER_OPEN_DEG, _GRIPPER_CLOSED_DEG
+    try:
+        _GRIPPER_OPEN_DEG = _gripper_degrees_from_environment(
+            "GRIPPER_OPEN_DEG", _GRIPPER_OPEN_DEG
+        )
+        _GRIPPER_CLOSED_DEG = _gripper_degrees_from_environment(
+            "GRIPPER_CLOSED_DEG", _GRIPPER_CLOSED_DEG
+        )
+    except ValueError as error:
+        parser.error(str(error))
 
     video.configure(args)
 

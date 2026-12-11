@@ -11,6 +11,7 @@
 // WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 // See the License for the specific language governing permissions and
 // limitations under the License.
+// Modified in 2026 by lippyRobotics students for a single OpenArm v1 right arm.
 
 import { connect } from "./connection.js";
 import { createInstructionPanel } from "./instructions.js";
@@ -23,6 +24,14 @@ const FALLBACK_CONFIGURATION = {
   session: { mode: "immersive-ar" },
   panel: { lock: "room", distance: 1.3, width: 1.5 },
 };
+
+// Add a status line to the on-screen log.
+function show(message) {
+  const el = document.getElementById("log");
+  if (el) {
+    el.innerText += `${message}\n`;
+  }
+}
 
 function hidePreparing() {
   const overlay = document.getElementById("preparing");
@@ -326,7 +335,12 @@ if (navigator.xr) {
       });
   }
   function onStart(mode) {
-    navigator.xr.requestSession(mode).then(onSessionStart);
+    show("Start pressed, requesting " + mode + " ...");
+    navigator.xr
+      .requestSession(mode)
+      .then(onSessionStart, (error) => {
+        show("requestSession FAILED: " + error);
+      });
   }
 
   // The session mode is configured with the head camera view so that
@@ -334,7 +348,9 @@ if (navigator.xr) {
   sessionReady
     .then((configuration) => {
       const mode = configuration.session.mode;
+      show("connected to node; session mode: " + mode);
       navigator.xr.isSessionSupported(mode).then((isSupported) => {
+        show(mode + " supported: " + isSupported);
         if (isSupported) {
           // WebXR requires explicit user interaction on start. We use
           // button click here.
@@ -346,8 +362,10 @@ if (navigator.xr) {
     })
     .catch((error) => {
       hidePreparing();
+      show("cannot connect to the node: " + error);
       console.error("cannot connect to the node: " + error);
     });
 } else {
   hidePreparing();
+  show("navigator.xr is missing: this browser has no WebXR");
 }
